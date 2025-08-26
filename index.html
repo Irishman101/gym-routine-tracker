@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Routine Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple modal style for alerts */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+            z-index: 1000; transition: opacity 0.3s;
+        }
+        .modal-content {
+            background: #2d3748; padding: 2rem; border-radius: 0.5rem; text-align: center;
+            max-width: 90%; width: 400px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .modal button {
+            margin-top: 1rem; padding: 0.5rem 1rem; background-color: #2b6cb0;
+            border: none; border-radius: 0.25rem; color: white; cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <div id="auth-container" class="max-w-md mx-auto mt-10 p-8 bg-gray-800 rounded-lg shadow-lg">
+        <h1 class="text-3xl font-bold text-center mb-6 text-cyan-400">Gym Routine Tracker</h1>
+        <div id="login-view">
+            <h2 class="text-2xl font-semibold mb-4 text-center">Login</h2>
+            <input type="email" id="login-email" placeholder="Email" class="w-full p-3 mb-4 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <input type="password" id="login-password" placeholder="Password" class="w-full p-3 mb-4 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <button id="login-button" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Login</button>
+            <p class="text-center mt-4">Don't have an account? <a href="#" id="show-signup" class="text-cyan-400 hover:underline">Sign Up</a></p>
+        </div>
+        <div id="signup-view" class="hidden">
+            <h2 class="text-2xl font-semibold mb-4 text-center">Sign Up</h2>
+            <input type="email" id="signup-email" placeholder="Email" class="w-full p-3 mb-4 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <input type="password" id="signup-password" placeholder="Password" class="w-full p-3 mb-4 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <button id="signup-button" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Sign Up</button>
+            <p class="text-center mt-4">Already have an account? <a href="#" id="show-login" class="text-cyan-400 hover:underline">Login</a></p>
+        </div>
+    </div>
+
+    <div id="app-container" class="hidden max-w-4xl mx-auto mt-10 p-8">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-cyan-400">Your Workout Routine</h1>
+            <button id="logout-button" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Logout</button>
+        </div>
+
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg mb-8">
+            <h2 class="text-2xl font-semibold mb-4">Get a Workout Suggestion</h2>
+            <div class="flex space-x-4">
+                <input type="text" id="muscle-group" placeholder="Enter a muscle group (e.g., chest)" class="flex-grow p-3 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                <button id="get-suggestion-button" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300">
+                    <span id="suggestion-loader" class="hidden animate-spin rounded-full h-5 w-5 border-b-2 border-white"></span>
+                    <span id="suggestion-text">Get Suggestion</span>
+                </button>
+            </div>
+            <div id="suggestion-output" class="mt-4 p-4 bg-gray-700 rounded-lg hidden"></div>
+        </div>
+
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+            <h2 class="text-2xl font-semibold mb-4">Log a New Workout</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="text" id="exercise-name" placeholder="Exercise Name" class="p-3 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                <input type="number" id="sets" placeholder="Sets" class="p-3 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                <input type="number" id="reps" placeholder="Reps" class="p-3 bg-gray-700 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            </div>
+            <button id="add-workout-button" class="w-full mt-4 bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Add Workout</button>
+        </div>
+
+        <div id="workout-list" class="mt-8">
+            <!-- Workouts will be dynamically added here -->
+        </div>
+    </div>
+    
+    <div id="custom-alert" class="modal hidden">
+        <div class="modal-content">
+            <p id="alert-message"></p>
+            <button id="alert-close">Close</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import functions from the Firebase SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            query, 
+            where, 
+            onSnapshot,
+            doc,
+            deleteDoc,
+            updateDoc
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =================================================================================
+        // TODO: Replace the following with your app's Firebase project configuration
+        // =================================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDYPQ2Jk19ENgBDew8ATT_S901iFJSHAPI",
+            authDomain: "gym-routine-tracker-99fd0.firebaseapp.com",
+            projectId: "gym-routine-tracker-99fd0",
+            storageBucket: "gym-routine-tracker-99fd0.firebasestorage.app",
+            messagingSenderId: "499652599837",
+            appId: "1:499652599837:web:3648ecd6a8d52d38a226f4"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Custom Alert Function
+        const customAlert = (message) => {
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('custom-alert').classList.remove('hidden');
+        };
+        document.getElementById('alert-close').addEventListener('click', () => {
+            document.getElementById('custom-alert').classList.add('hidden');
+        });
+
+        // DOM Elements
+        const authContainer = document.getElementById('auth-container');
+        const appContainer = document.getElementById('app-container');
+        const loginView = document.getElementById('login-view');
+        const signupView = document.getElementById('signup-view');
+
+        // View Toggling
+        document.getElementById('show-signup').addEventListener('click', (e) => {
+            e.preventDefault();
+            loginView.classList.add('hidden');
+            signupView.classList.remove('hidden');
+        });
+
+        document.getElementById('show-login').addEventListener('click', (e) => {
+            e.preventDefault();
+            signupView.classList.add('hidden');
+            loginView.classList.remove('hidden');
+        });
+
+        // Authentication Logic
+        const signupButton = document.getElementById('signup-button');
+        signupButton.addEventListener('click', async () => {
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                // User will be redirected by onAuthStateChanged
+            } catch (error) {
+                customAlert(error.message);
+            }
+        });
+
+        const loginButton = document.getElementById('login-button');
+        loginButton.addEventListener('click', async () => {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                // User will be redirected by onAuthStateChanged
+            } catch (error) {
+                customAlert(error.message);
+            }
+        });
+
+        const logoutButton = document.getElementById('logout-button');
+        logoutButton.addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                customAlert(error.message);
+            }
+        });
+
+        // Auth State Observer
+        let currentUserId = null;
+        let unsubscribeWorkouts = null; // To stop listening for workout changes on logout
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // User is signed in
+                currentUserId = user.uid;
+                authContainer.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+                fetchWorkouts();
+            } else {
+                // User is signed out
+                currentUserId = null;
+                authContainer.classList.remove('hidden');
+                appContainer.classList.add('hidden');
+                if (unsubscribeWorkouts) {
+                    unsubscribeWorkouts(); // Stop listening to old user's data
+                }
+                document.getElementById('workout-list').innerHTML = ''; // Clear workout list
+            }
+        });
+
+        // Firestore Logic (Workouts)
+        const addWorkoutButton = document.getElementById('add-workout-button');
+        addWorkoutButton.addEventListener('click', async () => {
+            const exerciseName = document.getElementById('exercise-name').value;
+            const sets = document.getElementById('sets').value;
+            const reps = document.getElementById('reps').value;
+
+            if (!exerciseName || !sets || !reps) {
+                customAlert("Please fill out all workout fields.");
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, "users", currentUserId, "workouts"), {
+                    name: exerciseName,
+                    sets: parseInt(sets),
+                    reps: parseInt(reps),
+                    createdAt: new Date()
+                });
+                // Clear input fields
+                document.getElementById('exercise-name').value = '';
+                document.getElementById('sets').value = '';
+                document.getElementById('reps').value = '';
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                customAlert("Failed to add workout.");
+            }
+        });
+
+        function fetchWorkouts() {
+            if (!currentUserId) return;
+
+            const q = query(collection(db, "users", currentUserId, "workouts"));
+            
+            // onSnapshot listens for real-time updates
+            unsubscribeWorkouts = onSnapshot(q, (querySnapshot) => {
+                const workoutList = document.getElementById('workout-list');
+                workoutList.innerHTML = ''; // Clear the list before re-rendering
+                querySnapshot.forEach((doc) => {
+                    renderWorkout(doc.id, doc.data());
+                });
+            });
+        }
+
+        function renderWorkout(id, data) {
+            const workoutList = document.getElementById('workout-list');
+            const element = document.createElement('div');
+            element.className = 'bg-gray-800 p-4 rounded-lg shadow-md flex justify-between items-center mb-4';
+            element.innerHTML = `
+                <div>
+                    <h3 class="text-xl font-bold text-cyan-400">${data.name}</h3>
+                    <p class="text-gray-400">Sets: ${data.sets} | Reps: ${data.reps}</p>
+                </div>
+                <button data-id="${id}" class="delete-workout-btn bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded">Delete</button>
+            `;
+            workoutList.appendChild(element);
+        }
+        
+        // Event delegation for delete buttons
+        document.getElementById('workout-list').addEventListener('click', async (e) => {
+            if (e.target && e.target.classList.contains('delete-workout-btn')) {
+                const docId = e.target.dataset.id;
+                try {
+                    await deleteDoc(doc(db, "users", currentUserId, "workouts", docId));
+                } catch (error) {
+                    console.error("Error removing document: ", error);
+                    customAlert("Failed to delete workout.");
+                }
+            }
+        });
+
+
+        // Gemini API Logic
+        const getSuggestionButton = document.getElementById('get-suggestion-button');
+        const suggestionLoader = document.getElementById('suggestion-loader');
+        const suggestionText = document.getElementById('suggestion-text');
+        const suggestionOutput = document.getElementById('suggestion-output');
+
+        getSuggestionButton.addEventListener('click', async () => {
+            const muscleGroup = document.getElementById('muscle-group').value;
+            if (!muscleGroup) {
+                customAlert("Please enter a muscle group.");
+                return;
+            }
+
+            suggestionLoader.classList.remove('hidden');
+            suggestionText.classList.add('hidden');
+            getSuggestionButton.disabled = true;
+
+            const prompt = \`Suggest a simple 3-exercise workout routine for the "\${muscleGroup}" muscle group. For each exercise, suggest a number of sets and reps. Format the response as simple HTML using p and strong tags.\`;
+            
+            const apiKey = ""; // Leave empty, handled by the environment
+            const apiUrl = \`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=\${apiKey}\`;
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                if (!response.ok) {
+                    throw new Error(\`API request failed with status \${response.status}\`);
+                }
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    suggestionOutput.innerHTML = text;
+                    suggestionOutput.classList.remove('hidden');
+                } else {
+                   throw new Error("No suggestion received from the API.");
+                }
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                customAlert("Could not fetch a suggestion. Please try again.");
+                suggestionOutput.classList.add('hidden');
+            } finally {
+                suggestionLoader.classList.add('hidden');
+                suggestionText.classList.remove('hidden');
+                getSuggestionButton.disabled = false;
+            }
+        });
+
+    </script>
+
+</body>
+</html>
